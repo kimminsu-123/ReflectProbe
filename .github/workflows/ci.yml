@@ -1,0 +1,41 @@
+# 테스트 매트릭스 4종 : 접근 코드 생성 방식 (Emit / Reflection) × 라이브러리 결과물 (net8.0 / netstandard2.1)
+# 로컬에서는 tests/run-matrix.ps1 이 같은 4종을 차례로 돌린다. 여기서는 4개 job 으로 나눠 따로 결과를 본다.
+# release.yml 이 게시 전에 이 워크플로를 workflow_call 로 다시 쓴다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.mode }}, ${{ matrix.tfm }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [emit, reflection]
+        tfm: [net8.0, netstandard2.1]
+        include:
+          - mode: emit
+            project: tests/ReflectProbe.Tests
+          - mode: reflection
+            project: tests/ReflectProbe.Tests.Reflection
+          # net8.0 은 기본 참조 (net10.0 테스트 → 가장 가까운 net8.0 결과물) 라 속성을 넘기지 않는다
+          - tfm: netstandard2.1
+            tfm-property: -p:ProbeLibraryTfm=netstandard2.1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test ${{ matrix.project }} -c Release ${{ matrix.tfm-property }}
