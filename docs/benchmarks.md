@@ -46,6 +46,11 @@ dotnet run -c Release -- concurrency                    # 동시 최초 생성�
 접근자를 미리 만들어 두고 호출 1번의 비용만 잰다. FastMember 도 쓸 수 있게 public 멤버만 쓴다. 이름 기반 API 는 값 타입을 박싱하므로 int 와 string 을 나눴다.
 원본 : [HitGet.md](benchmarks/HitGet.md)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/bench-hit-read-dark.svg">
+  <img alt="값 읽기 1번 막대 그래프. ReflectProbe 강타입 1.30 ns, 인덱스 5.43 ns, 이름 7.89 ns, FieldInfo.GetValue 6.43 ns, FastMember 8.03 ns" src="images/bench-hit-read-light.svg" width="760">
+</picture>
+
 | 방식 | int 필드 | string 필드 | int 프로퍼티 | string 프로퍼티 |
 |---|---:|---:|---:|---:|
 | 직접 | ~0 ns | 0.53 ns | ~0 ns | ~0 ns |
@@ -78,6 +83,11 @@ dotnet run -c Release -- concurrency                    # 동시 최초 생성�
 
 타입마다 처음 한 번 드는 비용이다. FastMember 는 만든 타입이 쌓일수록 다음 타입이 느려지므로 (4절), 프로세스마다 타입 200개 (워밍업 100 + 측정 100) 만 쓰고 프로세스를 10번 새로 띄웠다. 즉 "101 ~ 200 번째 타입" 의 비용이다.
 원본 : [CreationCost.md](benchmarks/CreationCost.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/bench-creation-dark.svg">
+  <img alt="타입마다 처음 드는 비용 막대 그래프. 생성은 ReflectProbe 19.3 µs, FastMember 217.3 µs. 생성과 첫 읽기는 ReflectProbe 이름 199.0 µs, 강타입 65.1 µs, FastMember 350.3 µs" src="images/bench-creation-light.svg" width="760">
+</picture>
 
 **생성만** (`GetFields` / `TypeAccessor.Create` / `TypeProbe.Of`)
 
@@ -120,6 +130,11 @@ N = (강타입 첫 읽기 − Reflection 첫 읽기) / (히트 Reflection 1회 �
 같은 라이브러리로 이미 타입 0 / 1,000 / 2,000 개를 쓴 프로세스에서 다음 타입의 생성 + 첫 읽기 비용이다. 한 앱이 접근자를 수천 개 만드는 경우는 드물어 3절과 표를 나눴다.
 원본 : [CreationGrowth.md](benchmarks/CreationGrowth.md)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/bench-growth-dark.svg">
+  <img alt="이미 만든 타입 수에 따른 생성과 첫 읽기 꺾은선 그래프. FastMember 350에서 2,237 µs로 늘고 ReflectProbe 200에서 239 µs, Reflection 약 1 µs" src="images/bench-growth-light.svg" width="760">
+</picture>
+
 | 방식 | 이미 0개 | 이미 1,000개 | 이미 2,000개 |
 |---|---:|---:|---:|
 | Reflection | 1.0 µs | 0.9 µs | 1.1 µs |
@@ -131,6 +146,11 @@ FastMember 는 모든 접근자를 동적 모듈 하나에 넣어서 타입이 �
 ## 5. 생성자, 메서드 호출
 
 원본 : [ConstructorMethod.md](benchmarks/ConstructorMethod.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/bench-ctor-method-dark.svg">
+  <img alt="생성자와 메서드 호출 막대 그래프. 강타입 Invoker 1.28 ns, MethodInfo.Invoke 16.25 ns, 강타입 팩토리 4.48 ns, Activator.CreateInstance 142.56 ns" src="images/bench-ctor-method-light.svg" width="760">
+</picture>
 
 **메서드** `enemy.Attack(2)`
 
@@ -172,6 +192,11 @@ FastMember 는 모든 접근자를 동적 모듈 하나에 넣어서 타입이 �
 
 문자열 조립 비용이 섞여 있어 히트 경로보다 차이가 작다. 구현마다 출력이 같은지 측정 전에 확인한다.
 FastMember 는 private 필드를 읽지 못해 private 모델 (원본 그대로) 비교에서는 빠졌다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/bench-workload-dark.svg">
+  <img alt="실제 워크로드 막대 그래프. Reflection 대비 객체 덤프 ReflectProbe 0.91배, 값 감시 ReflectProbe 0.81배, 멤버 목록 캐싱 Reflection 0.79배" src="images/bench-workload-light.svg" width="760">
+</picture>
 
 **객체 덤프** : 객체의 모든 멤버를 재귀로 문자열로 만든다. Small 은 Player → Inventory (아이템 3개), Large 는 Guild → Player → Inventory (아이템 100개씩).
 원본 : [DumpPublic.md](benchmarks/DumpPublic.md), [DumpPrivate.md](benchmarks/DumpPrivate.md)
