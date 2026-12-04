@@ -46,7 +46,7 @@ jobs:
         id: login
         uses: NuGet/login@v1
         with:
-          user: kimminsu-123
+          user: MinsooKim # nuget.org 계정 이름 (정책을 만든 사용자). GitHub 이름 kimminsu-123 이 아니다
 
       - name: NuGet push
         run: dotnet nuget push "artifacts/package/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
