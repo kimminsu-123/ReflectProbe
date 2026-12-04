@@ -6,6 +6,32 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
+  <!-- NuGet 패키지 정보. 버전은 release.yml 이 태그에서 넘긴다 (v1.0.0 → -p:Version=1.0.0) -->
+  <PropertyGroup>
+    <PackageId>ReflectProbe</PackageId>
+    <Authors>kimminsu-123</Authors>
+    <Copyright>Copyright (c) 2026 kimminsu-123</Copyright>
+    <Description>IL Emit 기반 Reflection 가속 라이브러리. 런타임에 알게 된 이름으로 필드·프로퍼티를 읽고 쓰고, 생성자와 메서드를 호출한다. 동적 코드 생성이 안 되는 환경(IL2CPP, NativeAOT)에서는 Reflection 폴백으로 자동 전환한다.</Description>
+    <PackageTags>reflection;emit;il;dynamicmethod;accessor;unity;aot</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/kimminsu-123/ReflectProbe</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- SourceLink (.NET 8 이상 SDK 에 포함) + 심볼 패키지 -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <!-- CI 빌드에서는 PDB 의 소스 경로를 결정적으로 만든다 (로컬 디버깅 경로는 그대로) -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="ReflectProbe.Tests" />
     <InternalsVisibleTo Include="ReflectProbe.Tests.Reflection" />
