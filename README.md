@@ -53,6 +53,11 @@ i3-12100F, .NET 10.0.11, BenchmarkDotNet 0.15.8 에서 잰 평균값이다. 전�
 
 **값 읽기 1번** (int 필드, 접근자는 미리 만들어 둠)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-hit-read-dark.svg">
+  <img alt="값 읽기 1번 막대 그래프. ReflectProbe 강타입 1.30 ns, 인덱스 5.43 ns, 이름 7.89 ns, FieldInfo.GetValue 6.43 ns, FastMember 8.03 ns" src="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-hit-read-light.svg" width="760">
+</picture>
+
 | 방식 | 시간 | 할당 |
 |---|---:|---:|
 | `FieldInfo.GetValue` (미리 찾아 둠) | 6.43 ns | 24 B |
@@ -63,12 +68,22 @@ i3-12100F, .NET 10.0.11, BenchmarkDotNet 0.15.8 에서 잰 평균값이다. 전�
 
 **타입마다 처음 한 번 드는 비용** (필드 4개 타입)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-creation-dark.svg">
+  <img alt="타입마다 처음 드는 비용 막대 그래프. 생성은 ReflectProbe 19.3 µs, FastMember 217.3 µs. 생성과 첫 읽기는 ReflectProbe 이름 199.0 µs, 강타입 65.1 µs, FastMember 350.3 µs" src="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-creation-light.svg" width="760">
+</picture>
+
 | 방식 | 생성 | 생성 + 첫 읽기 |
 |---|---:|---:|
 | FastMember `TypeAccessor.Create` | 217.3 µs | 350.3 µs |
 | ReflectProbe `TypeProbe.Of` | 19.3 µs | 199.0 µs (강타입 65.1 µs) |
 
 **실제 워크로드** (public 모델)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-workload-dark.svg">
+  <img alt="실제 워크로드 막대 그래프. Reflection 대비 객체 덤프 ReflectProbe 0.91배, 값 감시 ReflectProbe 0.81배, 멤버 목록 캐싱 Reflection 0.79배" src="https://raw.githubusercontent.com/kimminsu-123/ReflectProbe/main/docs/images/bench-workload-light.svg" width="760">
+</picture>
 
 | 방식 | 객체 덤프 (Large) | 값 감시 (N=1000) |
 |---|---:|---:|
