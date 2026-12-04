@@ -47,6 +47,40 @@ view["_hp"] = 10;
 - `TValue` 는 멤버 타입과 같거나 참조 변환 · 박싱이 되는 타입이어야 한다. `int` 멤버에 `Getter<float>` · `Getter<string>` 을 요청하면 만들 때 `InvalidCastException`.
 - static 멤버는 target 을 무시한다 (`null` 가능).
 
+## 벤치마크
+
+i3-12100F, .NET 10.0.11, BenchmarkDotNet 0.15.8 에서 잰 평균값이다. 전체 결과, 측정 방법, 손익분기 계산은 [docs/benchmarks.md](https://github.com/kimminsu-123/ReflectProbe/blob/main/docs/benchmarks.md) 에 있다.
+
+**값 읽기 1번** (int 필드, 접근자는 미리 만들어 둠)
+
+| 방식 | 시간 | 할당 |
+|---|---:|---:|
+| `FieldInfo.GetValue` (미리 찾아 둠) | 6.43 ns | 24 B |
+| FastMember `accessor[obj, "name"]` | 8.03 ns | 24 B |
+| ReflectProbe 이름 `probe[obj, "name"]` | 7.89 ns | 24 B |
+| ReflectProbe 인덱스 `probe.GetValue(obj, i)` | 5.43 ns | 24 B |
+| **ReflectProbe 강타입 `Getter<int>`** | **1.30 ns** | **0 B** |
+
+**타입마다 처음 한 번 드는 비용** (필드 4개 타입)
+
+| 방식 | 생성 | 생성 + 첫 읽기 |
+|---|---:|---:|
+| FastMember `TypeAccessor.Create` | 217.3 µs | 350.3 µs |
+| ReflectProbe `TypeProbe.Of` | 19.3 µs | 199.0 µs (강타입 65.1 µs) |
+
+**실제 워크로드** (public 모델)
+
+| 방식 | 객체 덤프 (Large) | 값 감시 (N=1000) |
+|---|---:|---:|
+| Reflection (객체마다 `GetFields`) | 2,487 ns | 105.1 µs |
+| Reflection, 멤버 목록 캐싱 | 2,372 ns | **82.5 µs** |
+| FastMember | 2,362 ns | 94.0 µs |
+| ReflectProbe | **2,272 ns** | 84.7 µs |
+
+- 이득이 큰 것은 강타입 접근자다. 이름 기반은 미리 찾아 둔 `FieldInfo` 보다 빠르지 않다.
+- 강타입이 Reflection 보다 이득이 되려면 한 멤버를 약 1만 2천 ~ 1만 5천 번 넘게 읽어야 한다 (생성 비용 포함).
+- 호출마다 `TypeProbe.Of(type)` 로 찾으면 FastMember 보다 약 1.3배 느리다. 자주 쓰는 타입은 `TypeProbe` 를 들고 쓴다.
+
 ## 접근 범위
 
 `TypeProbe.Of<T>(ProbeScope)` 로 정한다. 기본값은 public · non-public · instance · static 전부와 부모의 private 멤버까지다.
@@ -93,16 +127,6 @@ Stripping Level 을 High 로 올리면 이름으로만 쓰는 멤버가 제거�
 | `tests/ReflectProbe.Tests.Reflection` | 같은 테스트를 Reflection 폴백으로 실행 |
 | `tests/run-matrix.ps1` | net8.0 · netstandard2.1 × Emit · Reflection 4회 실행 |
 | `benchmarks/ReflectProbe.Benchmarks` | Reflection · FastMember · ReflectProbe 비교 (BenchmarkDotNet) |
-
-## 벤치마크
-
-```bash
-cd benchmarks/ReflectProbe.Benchmarks
-dotnet run -c Release -- --filter "*Hit*"        # 히트 경로
-dotnet run -c Release -- --filter "*Creation*"   # 최초 생성 비용
-dotnet run -c Release -- --filter "*Dump*" "*Watch*"  # 실제 워크로드
-dotnet run -c Release -- concurrency             # 동시 최초 생성의 중복 · 예외 확인
-```
 
 ## 라이선스
 
