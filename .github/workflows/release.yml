@@ -1,0 +1,52 @@
+# v* 태그를 push 하면 테스트 매트릭스를 통과한 뒤 NuGet 에 게시한다. 패키지 버전은 태그에서 가져온다 (v1.0.0 → 1.0.0).
+# NuGet 은 Trusted Publishing 을 쓴다 (API 키를 저장하지 않음). nuget.org 정책의 Workflow File 이 이 파일 이름 (release.yml) 이라
+# 파일 이름을 바꾸면 게시가 거부된다.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # NuGet/login 이 GitHub OIDC 토큰을 받는 데 필요
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "태그 '$GITHUB_REF_NAME' 가 v<major>.<minor>.<patch>[-<suffix>] 형식이 아닙니다." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Pack
+        run: dotnet pack src/ReflectProbe/ReflectProbe.csproj -c Release -p:Version=${{ steps.version.outputs.version }} -o artifacts/package
+
+      # 임시 API 키는 1시간만 유효하다 → 게시 직전에 받는다
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: kimminsu-123
+
+      - name: NuGet push
+        run: dotnet nuget push "artifacts/package/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
